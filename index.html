@@ -80,6 +80,7 @@
   .b-invite   { background:rgba(168,85,247,0.3); color:#6b21a8; }
   .b-resident { background:rgba(20,184,166,0.3); color:#115e59; }
   .b-famille  { background:rgba(251,146,60,0.3); color:#9a3412; }
+  .b-patient  { background:rgba(239,68,68,0.25); color:#991b1b; border:1px solid rgba(239,68,68,0.4); }
   .lg-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(100px); padding:12px 20px; background:rgba(255,255,255,0.9); backdrop-filter:blur(20px) saturate(180%); border:1px solid rgba(255,255,255,0.7); color:#6b21a8; border-radius:16px; box-shadow:0 10px 40px rgba(139,92,246,0.3); z-index:1000; opacity:0; transition:all 0.3s; font-weight:600; font-size:14px; max-width:90vw; text-align:center; }
   .lg-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
   .lg-toast.error { color:#9f1239; }
@@ -204,6 +205,7 @@
                 <option value="cuisinier">Cuisinier</option>
                 <option value="qualite">Qualité</option>
                 <option value="comptable">Comptable</option>
+                <option value="infirmiere">Infirmière / Soignant</option>
               </select>
             </div>
           </div>
@@ -235,6 +237,7 @@
       <button class="lg-tab active" data-tab="menu"><span class="anim-emoji float">📖</span> Menu</button>
       <button class="lg-tab" data-tab="reserver"><span class="anim-emoji">🍔</span> Réserver</button>
       <button class="lg-tab" data-tab="pointage"><span class="anim-emoji">✅</span> Pointage</button>
+      <button class="lg-tab" data-tab="infirmiere"><span class="anim-emoji pulse">🏥</span> Patients</button>
       <button class="lg-tab" data-tab="mes-commandes"><span class="anim-emoji float">📦</span> Mes Commandes</button>
       <button class="lg-tab" data-tab="avis"><span class="anim-emoji pulse">🌟</span> Avis</button>
       <button class="lg-tab" data-tab="cuisine"><span class="anim-emoji float">🧑‍🍳</span> Cuisine</button>
@@ -261,7 +264,9 @@
             <div class="lg-field"><label>Prénom <span class="req">*</span></label><input type="text" class="lg-input" id="prenom" required placeholder="Jean" /></div>
             <div class="lg-field"><label>Type de repas <span class="req">*</span></label>
               <select class="lg-select" id="type-repas" required>
+                <option value="Petit-déjeuner">Petit-déjeuner</option>
                 <option value="Déjeuner" selected>Déjeuner</option>
+                <option value="Dîner">Dîner</option>
               </select></div>
             <div class="lg-field"><label>Catégorie <span class="req">*</span></label>
               <select class="lg-select" id="categorie" required>
@@ -319,7 +324,7 @@
         <div class="lg-filters">
           <div class="lg-field"><label>Catégorie</label>
             <select class="lg-select" id="f-cat">
-              <option value="">Toutes</option><option>Salarié</option><option>Invité</option><option>Résident</option><option>Famille</option>
+              <option value="">Toutes</option><option>Salarié</option><option>Invité</option><option>Résident</option><option>Famille</option><option>Patient</option>
             </select></div>
           <div class="lg-field"><label>Régime</label>
             <select class="lg-select" id="f-reg">
@@ -339,7 +344,9 @@
           <div class="lg-field"><label>Date de service</label><input type="date" class="lg-input" id="live-date" /></div>
           <div class="lg-field"><label>Repas en cours</label>
             <select class="lg-select" id="live-repas">
+              <option value="Petit-déjeuner">Petit-déjeuner</option>
               <option value="Déjeuner" selected>Déjeuner</option>
+              <option value="Dîner">Dîner</option>
             </select>
           </div>
         </div>
@@ -349,6 +356,24 @@
           <h4 style="margin:0 0 10px; color:#9f1239;">⏳ Restant à servir</h4>
           <div id="live-waiting-list" style="max-height:30vh; overflow-y:auto; padding-right:5px;"></div>
         </div>
+      </div>
+
+      <!-- ═══ RÉCAP NOMINATIF CUISINE ═══ -->
+      <div class="lg-card" style="margin-top:14px;">
+        <h3 style="margin:0 0 12px; color:#6b21a8;"><span class="anim-emoji" style="font-size:20px;vertical-align:middle;margin-right:6px;">📋</span> Récapitulatif Nominatif — Commandes du jour</h3>
+        <div class="lg-info">Liste complète et détaillée de toutes les commandes du service sélectionné ci-dessus. Exportable et imprimable.</div>
+
+        <!-- Statistiques rapides -->
+        <div class="lg-stats" id="recap-stats" style="margin-top:14px;margin-bottom:14px;"></div>
+
+        <!-- Boutons actions -->
+        <div class="lg-btn-row" style="margin-bottom:14px;">
+          <button class="lg-btn lg-btn-primary" onclick="exportRecapNominatifExcel()">📗 Exporter Excel</button>
+          <button class="lg-btn lg-btn-glass" onclick="printRecapNominatif()">🖨️ Imprimer</button>
+        </div>
+
+        <!-- Tableau nominatif -->
+        <div id="recap-nominatif-container"></div>
       </div>
     </div>
 
@@ -360,12 +385,113 @@
           <div class="lg-field"><label>Date de service</label><input type="date" class="lg-input" id="ptg-date" /></div>
           <div class="lg-field"><label>Repas en cours</label>
             <select class="lg-select" id="ptg-repas">
+              <option value="Petit-déjeuner">Petit-déjeuner</option>
               <option value="Déjeuner" selected>Déjeuner</option>
+              <option value="Dîner">Dîner</option>
             </select>
           </div>
         </div>
         <div class="lg-field" style="margin-bottom:12px;"><label>🔍 Rechercher un nom</label><input type="text" class="lg-input" id="ptg-search" placeholder="Nom ou Prénom..." /></div>
         <div id="ptg-list" style="margin-top:12px; max-height:45vh; overflow-y:auto; padding-right:5px;"></div>
+      </div>
+    </div>
+
+    <div id="tab-infirmiere" class="tab-content hidden">
+      <div class="lg-card">
+        <h3 style="margin:0 0 4px; color:#6b21a8;"><span class="anim-emoji pulse" style="font-size:24px; vertical-align:middle; margin-right:8px;">🏥</span> Réservation Urgente — Patient</h3>
+        <div class="lg-info" style="margin-bottom:14px;">Réservez un repas pour un patient admis en urgence. Renseignez les informations médicales et choisissez le service souhaité.</div>
+
+        <!-- Sélecteur de semaine / jour -->
+        <div class="lg-week-picker" style="margin-bottom:10px;">
+          <button class="lg-arrow" onclick="changeWeek(-1)">‹</button>
+          <div class="lg-week-info"><div class="lg-week-num" id="wk-num-inf">—</div><div class="lg-week-range" id="wk-range-inf">—</div></div>
+          <button class="lg-arrow" onclick="changeWeek(1)">›</button>
+        </div>
+        <div class="lg-days-grid" id="inf-days-grid" style="margin-bottom:14px;"></div>
+        <div class="lg-info" style="margin-bottom:14px;">📍 Sélectionnez le(s) jour(s) de livraison puis remplissez les informations patient.</div>
+
+        <form id="inf-reservation-form">
+          <!-- Informations patient -->
+          <div style="font-size:12px; font-weight:700; color:#991b1b; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">🔴 Informations Patient</div>
+          <div class="lg-form-grid">
+            <div class="lg-field">
+              <label>N° Chambre <span class="req">*</span></label>
+              <input type="text" class="lg-input" id="inf-chambre" required placeholder="ex: 12B" />
+            </div>
+            <div class="lg-field">
+              <label>Nom <span class="req">*</span></label>
+              <input type="text" class="lg-input" id="inf-nom" required placeholder="DUPONT" />
+            </div>
+            <div class="lg-field">
+              <label>Prénom <span class="req">*</span></label>
+              <input type="text" class="lg-input" id="inf-prenom" required placeholder="Jean" />
+            </div>
+
+            <!-- Texture du plat -->
+            <div class="lg-field">
+              <label>Texture du plat <span class="req">*</span></label>
+              <select class="lg-select" id="inf-texture" required>
+                <option value="Normale" selected>Normale</option>
+                <option value="Haché">Haché</option>
+                <option value="Mixé">Mixé</option>
+                <option value="Mouliné">Mouliné</option>
+              </select>
+            </div>
+
+            <!-- Type de repas -->
+            <div class="lg-field">
+              <label>Type de repas <span class="req">*</span></label>
+              <select class="lg-select" id="inf-type-repas" required onchange="updateInfFormule()">
+                <option value="Petit-déjeuner">Petit-déjeuner</option>
+                <option value="Déjeuner" selected>Déjeuner</option>
+                <option value="Dîner">Dîner</option>
+              </select>
+            </div>
+
+            <!-- Formule (dynamique selon type) -->
+            <div class="lg-field">
+              <label>Formule <span class="req">*</span></label>
+              <select class="lg-select" id="inf-formule" required>
+                <option value="Classique" selected>Classique</option>
+                <option value="Gourmet">Gourmet</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Allergènes -->
+          <div class="lg-field" style="margin-top:14px;">
+            <label>⚠️ Allergènes déclarés</label>
+            <div class="allergene-grid" id="inf-alg-grid" style="margin-top:6px;"></div>
+          </div>
+
+          <!-- Observations -->
+          <div class="lg-field" style="margin-top:12px;">
+            <label>Observations / Consignes particulières</label>
+            <input type="text" class="lg-input" id="inf-observations" placeholder="Ex : Sans sel, régime diabétique..." />
+          </div>
+
+          <div class="lg-btn-row" style="margin-top:16px;">
+            <button type="submit" class="lg-btn lg-btn-primary" style="flex:2;">🏥 Valider la réservation patient</button>
+            <button type="button" class="lg-btn lg-btn-glass" onclick="resetInfForm()">Effacer</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Réservations patients de la semaine -->
+      <div class="lg-card" style="margin-top:14px;">
+        <h3 style="margin:0 0 12px; color:#991b1b;"><span class="anim-emoji" style="font-size:20px; vertical-align:middle; margin-right:6px;">📋</span> Réservations Patients — Semaine en cours</h3>
+        <div class="lg-form-grid" style="margin-bottom:12px;">
+          <div class="lg-field"><label>Filtrer par date</label><input type="date" class="lg-input" id="inf-filter-date" /></div>
+          <div class="lg-field"><label>Type de repas</label>
+            <select class="lg-select" id="inf-filter-repas">
+              <option value="">Tous</option>
+              <option value="Petit-déjeuner">Petit-déjeuner</option>
+              <option value="Déjeuner">Déjeuner</option>
+              <option value="Dîner">Dîner</option>
+            </select>
+          </div>
+        </div>
+        <div id="inf-patient-list"></div>
       </div>
     </div>
 
@@ -377,7 +503,9 @@
           <div class="lg-field"><label>Date de service</label><input type="date" class="lg-input" id="avis-date" /></div>
           <div class="lg-field"><label>Repas évalué</label>
             <select class="lg-select" id="avis-repas">
+              <option value="Petit-déjeuner">Petit-déjeuner</option>
               <option value="Déjeuner" selected>Déjeuner</option>
+              <option value="Dîner">Dîner</option>
             </select>
           </div>
         </div>
@@ -623,6 +751,8 @@
       showTabs(['semaine', 'stats', 'export', 'allergene', 'avis']);
     } else if (role === 'comptable') {
       showTabs(['compta', 'export', 'stats']);
+    } else if (role === 'infirmiere') {
+      showTabs(['infirmiere', 'pointage', 'avis', 'menu']);
     } else if (role === 'admin') {
       tabs.forEach(t => t.style.display = 'block');
     }
@@ -841,8 +971,8 @@
     const iso=getISOWeek(mon);
     const rangeStr=`${mon.getDate()} ${monthNames[mon.getMonth()]} → ${sun.getDate()} ${monthNames[sun.getMonth()]} ${sun.getFullYear()}`;
     const numStr=`Semaine ${iso.week} · ${iso.year}`;
-    ['wk-num','wk-num-2','wk-num-3','wk-num-4','wk-num-5','wk-num-6'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=numStr;});
-    ['wk-range','wk-range-2','wk-range-3','wk-range-4','wk-range-5','wk-range-6'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=rangeStr;});
+    ['wk-num','wk-num-2','wk-num-3','wk-num-4','wk-num-5','wk-num-6','wk-num-inf'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=numStr;});
+    ['wk-range','wk-range-2','wk-range-3','wk-range-4','wk-range-5','wk-range-6','wk-range-inf'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=rangeStr;});
     const h=document.getElementById('header-week');
     if(h)h.innerHTML=`Sem. ${iso.week}<br><span style="font-weight:500;font-size:10px;">${mon.getDate()}/${mon.getMonth()+1} → ${sun.getDate()}/${sun.getMonth()+1}</span>`;
     renderDaysGrid(); refreshList(); renderMenuViewer(); renderAllergeneSummary(); renderStats();
@@ -921,6 +1051,7 @@
       if(btn.dataset.tab === 'avis') renderAvisList();
       if(btn.dataset.tab === 'mes-commandes') renderMesCommandes();
       if(btn.dataset.tab === 'compta') renderComptaList();
+      if(btn.dataset.tab === 'infirmiere') renderInfPatientList();
       renderWeekPickers();
     });
   });
@@ -1130,9 +1261,12 @@
     const list = document.getElementById('ptg-list');
     
     let res = reservations.filter(x => x.date === d && x.typeRepas === r);
-    // Filtrage pour le salarié : ne voit que ses propres repas
+    // Filtrage selon le rôle
     if(currentUser && currentUser.role === 'salarie') {
       res = res.filter(x => x.userId === currentUser.id);
+    } else if(currentUser && currentUser.role === 'infirmiere') {
+      // L'infirmière voit tous les repas patients
+      res = res.filter(x => x.categorie === 'Patient');
     }
     
     if(res.length === 0) { list.innerHTML = '<div class="lg-empty">Aucune réservation pour ce repas.</div>'; return; }
@@ -1141,8 +1275,10 @@
     res.forEach(x => {
       if(q && !(x.nom.toLowerCase().includes(q) || x.prenom.toLowerCase().includes(q))) return;
       const isPris = x.status === 'pris';
+      const chambreInfo = x.chambre ? `<br><span style="font-size:11px;color:#991b1b;font-weight:700;">🏥 Ch. ${x.chambre}</span>` : '';
+      const formuleInfo = x.formule ? `<br><span style="font-size:10px;color:#7c3aed;">${x.formule}${x.texture && x.texture !== 'Normale' ? ' · ' + x.texture : ''}</span>` : '';
       html += `<div class="res-list-item ${isPris ? 'valid' : ''}">
-        <div><strong>${x.nom}</strong> ${x.prenom}<br><span style="font-size:11px;color:#6b21a8;font-weight:600;">${x.categorie}</span></div>
+        <div><strong>${x.nom}</strong> ${x.prenom}${chambreInfo}${formuleInfo}<br><span style="font-size:11px;color:#6b21a8;font-weight:600;">${x.categorie}</span></div>
         <button class="lg-btn ${isPris ? 'lg-btn-glass' : 'lg-btn-primary'}" style="min-height:36px;padding:8px 12px;font-size:12px;" ${isPris ? 'disabled' : `onclick="validateMeal('${x.firestoreId}')"`}>
           ${isPris ? '✓ Validé' : 'Valider >'}
         </button>
@@ -1203,6 +1339,251 @@
   
   document.getElementById('live-date')?.addEventListener('change', renderCuisineLive);
   document.getElementById('live-repas')?.addEventListener('change', renderCuisineLive);
+
+  /* ── RÉCAP NOMINATIF CUISINE ── */
+  function renderRecapNominatif() {
+    const d = document.getElementById('live-date')?.value || fmt(new Date());
+    const r = document.getElementById('live-repas')?.value || 'Déjeuner';
+    const container = document.getElementById('recap-nominatif-container');
+    const statsEl = document.getElementById('recap-stats');
+    if(!container) return;
+
+    const res = reservations.filter(x => x.date === d && x.typeRepas === r);
+
+    // Stats
+    const byCateg = {};
+    const byTexture = {};
+    const byFormule = {};
+    let withAlg = 0;
+    res.forEach(x => {
+      byCateg[x.categorie] = (byCateg[x.categorie] || 0) + 1;
+      const tex = x.texture || 'Normale';
+      byTexture[tex] = (byTexture[tex] || 0) + 1;
+      if(x.formule) byFormule[x.formule] = (byFormule[x.formule] || 0) + 1;
+      if((x.allergenes || []).length > 0) withAlg++;
+    });
+
+    if(statsEl) {
+      const pris = res.filter(x => x.status === 'pris').length;
+      statsEl.innerHTML = `
+        <div class="lg-stat"><div class="lg-stat-val">${res.length}</div><div class="lg-stat-lbl">Total commandes</div></div>
+        <div class="lg-stat"><div class="lg-stat-val" style="color:#10b981;">${pris}</div><div class="lg-stat-lbl">Servis</div></div>
+        <div class="lg-stat"><div class="lg-stat-val" style="color:#f43f5e;">${res.length - pris}</div><div class="lg-stat-lbl">Restants</div></div>
+        <div class="lg-stat"><div class="lg-stat-val" style="color:#f97316;">${withAlg}</div><div class="lg-stat-lbl">⚠️ Allergènes</div></div>
+      `;
+    }
+
+    if(res.length === 0) {
+      container.innerHTML = '<div class="lg-empty">Aucune commande pour ce service.</div>';
+      return;
+    }
+
+    // Tri : d'abord par catégorie, puis nom
+    const sorted = [...res].sort((a, b) => {
+      const catOrder = { 'Patient': 0, 'Résident': 1, 'Salarié': 2, 'Invité': 3, 'Famille': 4 };
+      const ca = catOrder[a.categorie] ?? 9, cb = catOrder[b.categorie] ?? 9;
+      if(ca !== cb) return ca - cb;
+      return a.nom.localeCompare(b.nom);
+    });
+
+    // Comptage textures
+    const textureCount = Object.entries(byTexture).map(([t,n]) => `${t}: ${n}`).join(' | ');
+    const formuleCount = Object.entries(byFormule).map(([f,n]) => `${f}: ${n}`).join(' | ');
+
+    let html = `
+      <div style="font-size:11px;color:#6b21a8;font-weight:600;margin-bottom:8px;padding:8px 12px;background:rgba(139,92,246,0.08);border-radius:10px;">
+        📊 Textures : ${textureCount || 'Toutes normales'} &nbsp;|&nbsp; 🍽️ Formules : ${formuleCount || '—'}
+      </div>
+      <div class="lg-table-wrap">
+        <table class="lg-table" id="recap-nominatif-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Catégorie</th>
+              <th>Chambre</th>
+              <th>Nom</th>
+              <th>Prénom</th>
+              <th>Type repas</th>
+              <th>Formule</th>
+              <th>Texture</th>
+              <th>Régime</th>
+              <th>Allergènes</th>
+              <th>Observations</th>
+              <th>État</th>
+            </tr>
+          </thead>
+          <tbody>`;
+
+    sorted.forEach((x, i) => {
+      const algLabels = (x.allergenes || []).map(k => { const a = ALLERGENES.find(z => z.k === k); return a ? `${a.e} ${a.l}` : k; }).join(', ');
+      const isPris = x.status === 'pris';
+      const hasAlg = (x.allergenes || []).length > 0;
+      const rowStyle = hasAlg ? 'background:rgba(249,115,22,0.08);' : '';
+      const bCat = {'Salarié':'b-salarie','Invité':'b-invite','Résident':'b-resident','Famille':'b-famille','Patient':'b-patient'};
+      html += `<tr style="${rowStyle}">
+        <td style="color:#9ca3af;font-size:11px;">${i+1}</td>
+        <td><span class="lg-badge ${bCat[x.categorie]||''}">${x.categorie}</span></td>
+        <td style="font-weight:700;color:#991b1b;">${x.chambre || '—'}</td>
+        <td><strong>${x.nom}</strong></td>
+        <td>${x.prenom}</td>
+        <td>${x.typeRepas}</td>
+        <td>${x.formule || '—'}</td>
+        <td><span style="font-weight:600;color:${x.texture && x.texture !== 'Normale' ? '#ec4899' : '#6b21a8'};">${x.texture || 'Normale'}</span></td>
+        <td>${x.regime || '—'}${x.regimeDetail ? ' · '+x.regimeDetail : ''}</td>
+        <td style="font-size:11px;${hasAlg ? 'color:#f97316;font-weight:700;' : ''}">${algLabels || '—'}</td>
+        <td style="font-size:11px;color:#6b7280;">${x.observations || '—'}</td>
+        <td><span class="lg-badge ${isPris ? 'b-vege' : 'b-standard'}">${isPris ? '✅ Servi' : '⏳ En attente'}</span></td>
+      </tr>`;
+    });
+    html += '</tbody></table></div>';
+    container.innerHTML = html;
+  }
+
+  /* Export Excel récap nominatif */
+  window.exportRecapNominatifExcel = function() {
+    const d = document.getElementById('live-date')?.value || fmt(new Date());
+    const r = document.getElementById('live-repas')?.value || 'Déjeuner';
+    const res = reservations.filter(x => x.date === d && x.typeRepas === r);
+    if(res.length === 0) { toast('Aucune commande à exporter', true); return; }
+
+    const dObj = new Date(d + 'T00:00:00');
+    const dateLabel = `${dObj.getDate().toString().padStart(2,'0')}/${(dObj.getMonth()+1).toString().padStart(2,'0')}/${dObj.getFullYear()}`;
+
+    const sorted = [...res].sort((a, b) => {
+      const catOrder = { 'Patient': 0, 'Résident': 1, 'Salarié': 2, 'Invité': 3, 'Famille': 4 };
+      return (catOrder[a.categorie] ?? 9) - (catOrder[b.categorie] ?? 9) || a.nom.localeCompare(b.nom);
+    });
+
+    const wb = XLSX.utils.book_new();
+
+    // Feuille nominative
+    const rows = sorted.map((x, i) => ({
+      '#': i + 1,
+      'Catégorie': x.categorie,
+      'Chambre': x.chambre || '',
+      'Nom': x.nom,
+      'Prénom': x.prenom,
+      'Type repas': x.typeRepas,
+      'Formule': x.formule || '',
+      'Texture': x.texture || 'Normale',
+      'Régime': x.regime + (x.regimeDetail ? ' ('+x.regimeDetail+')' : ''),
+      'Allergènes': (x.allergenes || []).map(k => { const a = ALLERGENES.find(z => z.k === k); return a ? a.l : k; }).join(', '),
+      'Observations': x.observations || '',
+      'État': x.status === 'pris' ? 'Servi' : 'En attente',
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{wch:4},{wch:10},{wch:9},{wch:15},{wch:15},{wch:14},{wch:20},{wch:10},{wch:15},{wch:30},{wch:22},{wch:12}];
+    XLSX.utils.book_append_sheet(wb, ws, `${r} ${dateLabel}`);
+
+    // Feuille récap par catégorie
+    const byCateg = {};
+    res.forEach(x => {
+      byCateg[x.categorie] = (byCateg[x.categorie] || 0) + 1;
+    });
+    const recapRows = Object.entries(byCateg).map(([cat, n]) => ({ 'Catégorie': cat, 'Nombre': n }));
+    recapRows.push({ 'Catégorie': 'TOTAL', 'Nombre': res.length });
+    const wsRecap = XLSX.utils.json_to_sheet(recapRows);
+    wsRecap['!cols'] = [{wch:15},{wch:10}];
+    XLSX.utils.book_append_sheet(wb, wsRecap, 'Récap par catégorie');
+
+    // Feuille allergènes
+    const algRows = res.filter(x => (x.allergenes || []).length > 0).map(x => ({
+      'Chambre': x.chambre || '',
+      'Nom': x.nom,
+      'Prénom': x.prenom,
+      'Catégorie': x.categorie,
+      'Allergènes': (x.allergenes || []).map(k => { const a = ALLERGENES.find(z => z.k === k); return a ? a.l : k; }).join(', ')
+    }));
+    if(algRows.length > 0) {
+      const wsAlg = XLSX.utils.json_to_sheet(algRows);
+      wsAlg['!cols'] = [{wch:9},{wch:15},{wch:15},{wch:10},{wch:35}];
+      XLSX.utils.book_append_sheet(wb, wsAlg, '⚠️ Allergènes');
+    }
+
+    XLSX.writeFile(wb, `recap_cuisine_${r.replace(/[^a-zA-Z]/g,'_')}_${d}.xlsx`);
+    toast(`✓ Excel exporté — ${res.length} commande(s)`);
+  };
+
+  /* Impression récap nominatif */
+  window.printRecapNominatif = function() {
+    const d = document.getElementById('live-date')?.value || fmt(new Date());
+    const r = document.getElementById('live-repas')?.value || 'Déjeuner';
+    const res = reservations.filter(x => x.date === d && x.typeRepas === r);
+    if(res.length === 0) { toast('Aucune commande à imprimer', true); return; }
+
+    const dObj = new Date(d + 'T00:00:00');
+    const dateLabel = `${dObj.getDate().toString().padStart(2,'0')}/${(dObj.getMonth()+1).toString().padStart(2,'0')}/${dObj.getFullYear()}`;
+
+    const sorted = [...res].sort((a, b) => {
+      const catOrder = { 'Patient': 0, 'Résident': 1, 'Salarié': 2, 'Invité': 3, 'Famille': 4 };
+      return (catOrder[a.categorie] ?? 9) - (catOrder[b.categorie] ?? 9) || a.nom.localeCompare(b.nom);
+    });
+
+    const byCateg = {};
+    res.forEach(x => byCateg[x.categorie] = (byCateg[x.categorie] || 0) + 1);
+    const recapCateg = Object.entries(byCateg).map(([c,n]) => `<span style="margin-right:16px;"><strong>${c}</strong>: ${n}</span>`).join('');
+
+    const rows = sorted.map((x, i) => {
+      const algLabels = (x.allergenes || []).map(k => { const a = ALLERGENES.find(z => z.k === k); return a ? a.l : k; }).join(', ');
+      const hasAlg = (x.allergenes || []).length > 0;
+      return `<tr style="${hasAlg ? 'background:#fff3cd;' : i%2===0 ? '#fafafa' : 'white'}">
+        <td style="padding:5px 8px;border-bottom:1px solid #eee;text-align:center;color:#999;font-size:11px;">${i+1}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #eee;">${x.categorie}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #eee;font-weight:bold;color:#991b1b;">${x.chambre || '—'}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #eee;font-weight:bold;">${x.nom}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #eee;">${x.prenom}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #eee;">${x.formule || '—'}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #eee;font-weight:${x.texture && x.texture !== 'Normale' ? 'bold' : 'normal'};color:${x.texture && x.texture !== 'Normale' ? '#c2185b' : '#333'};">${x.texture || 'Normale'}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #eee;color:${hasAlg ? '#e65100' : '#333'};font-size:11px;">${algLabels || '—'}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #eee;font-size:11px;color:#666;">${x.observations || '—'}</td>
+        <td style="padding:5px 8px;border-bottom:1px solid #eee;text-align:center;">${x.status === 'pris' ? '✓' : ''}</td>
+      </tr>`;
+    }).join('');
+
+    const printWin = window.open('', '_blank', 'width=1100,height=800');
+    printWin.document.write(`<!DOCTYPE html><html><head>
+      <meta charset="UTF-8">
+      <title>Récap ${r} — ${dateLabel}</title>
+      <style>
+        body { font-family: Arial, sans-serif; font-size:12px; margin:20px; color:#222; }
+        h1 { font-size:18px; color:#6b21a8; margin-bottom:4px; }
+        .subtitle { color:#888; font-size:12px; margin-bottom:12px; }
+        .recap-bar { background:#f3e8ff; border-radius:8px; padding:8px 14px; margin-bottom:12px; font-size:12px; }
+        table { width:100%; border-collapse:collapse; font-size:11px; }
+        th { background:#6b21a8; color:white; padding:7px 8px; text-align:left; font-size:10px; text-transform:uppercase; }
+        tr:nth-child(even) { background:#f9f9f9; }
+        @media print {
+          button { display:none; }
+          body { margin:10px; }
+        }
+      </style>
+    </head><body>
+      <h1>🍽️ ${r} — ${dateLabel}</h1>
+      <div class="subtitle">Édité le ${new Date().toLocaleString('fr-FR')} · ${res.length} commandes</div>
+      <div class="recap-bar">${recapCateg} &nbsp;|&nbsp; <strong>TOTAL</strong>: ${res.length}</div>
+      <button onclick="window.print()" style="margin-bottom:12px;padding:8px 18px;background:#6b21a8;color:white;border:none;border-radius:8px;cursor:pointer;font-size:13px;">🖨️ Imprimer</button>
+      <table>
+        <thead><tr>
+          <th>#</th><th>Catégorie</th><th>Chambre</th><th>Nom</th><th>Prénom</th>
+          <th>Formule</th><th>Texture</th><th>Allergènes</th><th>Observations</th><th>✓ Servi</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </body></html>`);
+    printWin.document.close();
+    printWin.focus();
+  };
+
+  // Appel du récap nominatif lors du changement de date/repas cuisine
+  document.getElementById('live-date')?.addEventListener('change', renderRecapNominatif);
+  document.getElementById('live-repas')?.addEventListener('change', renderRecapNominatif);
+
+  // Surcharger renderCuisineLive pour inclure le récap
+  const _baseCuisineLive = window.renderCuisineLive;
+  window.renderCuisineLive = function() {
+    _baseCuisineLive();
+    renderRecapNominatif();
+  };
 
   /* ── ÉVALUATION A POSTERIORI ── */
   window.renderAvisList = function() {
@@ -1630,6 +2011,187 @@
       `<strong>${reservations.length}</strong> réservation(s) stockées dans le système · <strong>${menuCount}</strong> menu(s) PDF synchronisé(s).<br>
        <span style="font-size:11px;color:#10b981;">Les menus sont désormais synchronisés dans le cloud sur tous vos appareils.</span>`;
   }
+
+  /* ════════════════════════════════════════
+     INTERFACE INFIRMIÈRE — RÉSERVATION PATIENT
+     ════════════════════════════════════════ */
+
+  let infSelectedDays = new Set();
+  let infFormAllergenes = new Set();
+
+  /* Formules dynamiques selon le type de repas */
+  window.updateInfFormule = function() {
+    const type = document.getElementById('inf-type-repas')?.value;
+    const sel = document.getElementById('inf-formule');
+    if(!sel) return;
+    sel.innerHTML = '';
+    if(type === 'Petit-déjeuner') {
+      sel.innerHTML = `
+        <option value="Petit-déjeuner Continental Classique">Continental Classique</option>
+        <option value="Petit-déjeuner Privilège">Petit-déjeuner Privilège</option>`;
+    } else {
+      sel.innerHTML = `
+        <option value="Classique">Classique</option>
+        <option value="Gourmet">Gourmet</option>`;
+    }
+  };
+
+  /* Grille allergènes infirmière */
+  function renderInfAllergeneGrid() {
+    const grid = document.getElementById('inf-alg-grid');
+    if(!grid) return;
+    grid.innerHTML = '';
+    ALLERGENES.forEach(a => {
+      const c = document.createElement('div');
+      c.className = 'allergene-chip' + (infFormAllergenes.has(a.k) ? ' selected' : '');
+      c.innerHTML = `<span class="em">${a.e}</span>${a.l}`;
+      c.addEventListener('click', () => {
+        if(infFormAllergenes.has(a.k)) infFormAllergenes.delete(a.k);
+        else infFormAllergenes.add(a.k);
+        renderInfAllergeneGrid();
+      });
+      grid.appendChild(c);
+    });
+  }
+
+  /* Calendrier infirmière (indépendant de selectedDays) */
+  function renderInfDaysGrid() {
+    const grid = document.getElementById('inf-days-grid');
+    if(!grid) return;
+    grid.innerHTML = '';
+    for(let i = 0; i < 7; i++) {
+      const d = addDays(currentWeekMonday, i), key = fmt(d);
+      const count = reservations.filter(r => r.date === key && r.categorie === 'Patient').length;
+      const chip = document.createElement('div');
+      chip.className = 'lg-day-chip' + (infSelectedDays.has(key) ? ' selected' : '');
+      chip.innerHTML = `<div class="dn">${dayNames[i]}</div><div class="dd">${d.getDate()}</div>${count > 0 ? `<span class="cnt">${count}</span>` : ''}`;
+      chip.addEventListener('click', () => {
+        if(infSelectedDays.has(key)) infSelectedDays.delete(key);
+        else infSelectedDays.add(key);
+        renderInfDaysGrid();
+      });
+      grid.appendChild(chip);
+    }
+  }
+
+  /* Réinitialisation du formulaire infirmière */
+  window.resetInfForm = function() {
+    const form = document.getElementById('inf-reservation-form');
+    if(form) form.reset();
+    infSelectedDays.clear();
+    infFormAllergenes.clear();
+    renderInfDaysGrid();
+    renderInfAllergeneGrid();
+    updateInfFormule();
+  };
+
+  /* Soumission du formulaire infirmière */
+  document.getElementById('inf-reservation-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    if(infSelectedDays.size === 0) { toast('⚠️ Sélectionnez au moins un jour de livraison', true); return; }
+
+    const base = {
+      nom:        document.getElementById('inf-nom').value.trim().toUpperCase(),
+      prenom:     document.getElementById('inf-prenom').value.trim(),
+      chambre:    document.getElementById('inf-chambre').value.trim().toUpperCase(),
+      typeRepas:  document.getElementById('inf-type-repas').value,
+      formule:    document.getElementById('inf-formule').value,
+      texture:    document.getElementById('inf-texture').value,
+      categorie:  'Patient',
+      regime:     'Standard',
+      regimeDetail: '',
+      lieu:       'Chambre ' + document.getElementById('inf-chambre').value.trim().toUpperCase(),
+      service:    '',
+      observations: document.getElementById('inf-observations').value.trim(),
+      allergenes: [...infFormAllergenes],
+      userId:     currentUser ? currentUser.id : null,
+      infirmiereId: currentUser ? currentUser.id : null
+    };
+
+    const days = [...infSelectedDays].sort();
+    const promises = days.map(date =>
+      db.collection('reservations').add({ date, ...base, createdAt: new Date().toISOString() })
+    );
+
+    Promise.all(promises)
+      .then(() => {
+        toast(`✓ ${promises.length} repas patient(s) réservé(s) avec succès`);
+        resetInfForm();
+        renderInfPatientList();
+      })
+      .catch(err => {
+        console.error(err);
+        toast('⚠️ Erreur lors de l\'enregistrement', true);
+      });
+  });
+
+  /* Liste des réservations patients */
+  window.renderInfPatientList = function() {
+    const list = document.getElementById('inf-patient-list');
+    if(!list) return;
+
+    const filterDate = document.getElementById('inf-filter-date')?.value || '';
+    const filterRepas = document.getElementById('inf-filter-repas')?.value || '';
+
+    const mon = fmt(currentWeekMonday), sun = fmt(addDays(currentWeekMonday, 6));
+    let res = reservations.filter(r => r.categorie === 'Patient' && r.date >= mon && r.date <= sun);
+
+    if(filterDate) res = res.filter(r => r.date === filterDate);
+    if(filterRepas) res = res.filter(r => r.typeRepas === filterRepas);
+
+    if(res.length === 0) {
+      list.innerHTML = '<div class="lg-empty">Aucun repas patient pour cette semaine.</div>';
+      return;
+    }
+
+    res.sort((a, b) => (a.date + a.typeRepas).localeCompare(b.date + b.typeRepas));
+    let html = '<div class="lg-table-wrap"><table class="lg-table"><thead><tr><th>Jour</th><th>Chambre</th><th>Patient</th><th>Repas</th><th>Formule</th><th>Texture</th><th>État</th><th>Allerg.</th><th></th></tr></thead><tbody>';
+    res.forEach(r => {
+      const d = new Date(r.date + 'T00:00:00');
+      const alg = (r.allergenes || []).map(k => { const a = ALLERGENES.find(x => x.k === k); return a ? a.e : ''; }).join(' ');
+      const isPris = r.status === 'pris';
+      html += `<tr>
+        <td><strong>${dayNames[(d.getDay()+6)%7]}</strong> ${d.getDate()}/${d.getMonth()+1}</td>
+        <td><strong style="color:#991b1b;">🏥 ${r.chambre || '?'}</strong></td>
+        <td><strong>${r.nom}</strong> ${r.prenom}</td>
+        <td>${r.typeRepas}</td>
+        <td><span class="lg-badge b-patient">${r.formule || '-'}</span></td>
+        <td>${r.texture || 'Normale'}</td>
+        <td><span class="lg-badge ${isPris ? 'b-vege' : 'b-standard'}">${isPris ? '✅ Livré' : 'À livrer'}</span></td>
+        <td>${alg || '-'}</td>
+        <td><button class="lg-btn lg-btn-danger" onclick="window.__delR('${r.firestoreId}')">✕</button></td>
+      </tr>`;
+    });
+    html += '</tbody></table></div>';
+    list.innerHTML = html;
+  };
+
+  /* Filtres liste patients */
+  document.getElementById('inf-filter-date')?.addEventListener('change', renderInfPatientList);
+  document.getElementById('inf-filter-repas')?.addEventListener('change', renderInfPatientList);
+
+  /* Appel de renderInfDaysGrid dans renderWeekPickers (via renderDaysGrid étendu) */
+  const _origRenderWeekPickers = window.changeWeek;
+  // Surcharger renderWeekPickers pour inclure le calendrier infirmière
+  const _baseRenderWeekPickers = renderWeekPickers;
+  function renderWeekPickersWithInf() {
+    _baseRenderWeekPickers();
+    renderInfDaysGrid();
+    renderInfPatientList();
+  }
+  window.changeWeek = function(delta) {
+    currentWeekMonday = addDays(currentWeekMonday, delta * 7);
+    selectedDays.clear();
+    infSelectedDays.clear();
+    renderWeekPickers();
+    renderInfDaysGrid();
+    renderInfPatientList();
+  };
+
+  // Initialisation de la grille infirmière
+  renderInfAllergeneGrid();
+  renderInfDaysGrid();
+  updateInfFormule();
 
   /* ── Initialisation ── */
   loadMenus();
